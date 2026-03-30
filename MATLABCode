@@ -1,0 +1,664 @@
+function [] = SatelliteOrbitalDeterminationFinalProjectCode
+
+muEarth = 3.986004418e14;
+noiseStd_m = 100;
+
+gronumpromptQuestions = {'How many satellites would you like to simulate?','How many groundstations would you like to simulate?','What camera max view angle would you like to use?'};
+gronumpromptTitle = 'AMOUNT INPUT';
+gronumpromptSize = [1 65];
+gronumpromptInput = {'1','1','1.9'};
+gronumanswer = inputdlg(gronumpromptQuestions,gronumpromptTitle,gronumpromptSize,gronumpromptInput);
+
+if str2double(gronumanswer{1}) < 1 ||  str2double(gronumanswer{2}) < 1
+    promptMessaget = sprintf('INPUT ERROR\nAll inputs except max view angle must be whole numbers greater than zero.');
+    buttont = questdlg(promptMessaget, 'INPUT ERROR','Ok','Ok');
+
+    if strcmp(buttont, 'Ok')
+        return;
+    end
+end
+
+if str2double(gronumanswer{3}) < 0
+    promptMessaget = sprintf('INPUT ERROR\n Max view angle must be between 0 degrees and 180 degrees.');
+    buttont = questdlg(promptMessaget, 'INPUT ERROR','Ok','Ok');
+
+    if strcmp(buttont, 'Ok')
+        return;
+    end
+end
+
+fig = uifigure;
+msgtime = 'Select what time values to use for satellite orbit.';
+titletime = 'TIME INPUT';
+buttontime = uiconfirm(fig,msgtime,titletime, ...
+    'Options',{'Yesterday','Now','Tomorrow','Custom Input'}, ...
+    'DefaultOption',2,'CancelOption',3);
+
+if strcmp(buttontime, 'Custom Input')
+
+    timepromptQuestions = {'Enter Day:','Enter Month:','Enter Year:','Enter Hour:','Enter Minute:','Enter Second:', 'Enter how many Hours the Simulation should run:','Enter the Sample Time:'};
+    timepromptTitle = 'Satellite Orbital Time Input (Answer only in numbers)';
+    timepromptSize = [1 85];
+    timepromptInput = {'1','1','2000','6','30','0','12','30'};
+    timeanswer = inputdlg(timepromptQuestions,timepromptTitle,timepromptSize,timepromptInput);
+
+    countyesnumt1 = sum(isstrprop(timeanswer{1},'digit'));
+    countyesnumt2 = sum(isstrprop(timeanswer{2},'digit'));
+    countyesnumt3 = sum(isstrprop(timeanswer{3},'digit'));
+    countyesnumt4 = sum(isstrprop(timeanswer{4},'digit'));
+    countyesnumt5 = sum(isstrprop(timeanswer{5},'digit'));
+    countyesnumt6 = sum(isstrprop(timeanswer{6},'digit'));
+    countyesnumt7 = sum(isstrprop(timeanswer{7},'digit'));
+    countyesnumt8 = sum(isstrprop(timeanswer{8},'digit'));
+    countyesnumt = countyesnumt8 + countyesnumt7 + countyesnumt6 + countyesnumt5 + countyesnumt4 + countyesnumt3 + countyesnumt2 + countyesnumt1;
+
+    countallnumt1 = numel(isstrprop(timeanswer{1},'digit'));
+    countallnumt2 = numel(isstrprop(timeanswer{2},'digit'));
+    countallnumt3 = numel(isstrprop(timeanswer{3},'digit'));
+    countallnumt4 = numel(isstrprop(timeanswer{4},'digit'));
+    countallnumt5 = numel(isstrprop(timeanswer{5},'digit'));
+    countallnumt6 = numel(isstrprop(timeanswer{6},'digit'));
+    countallnumt7 = numel(isstrprop(timeanswer{7},'digit'));
+    countallnumt8 = numel(isstrprop(timeanswer{8},'digit'));
+    countallnumt = countallnumt8 + countallnumt7 + countallnumt6 + countallnumt5 + countallnumt4 + countallnumt3 + countallnumt2 + countallnumt1;
+
+    if countyesnumt >= countallnumt
+
+        D =  str2double(timeanswer{1});
+        M =  str2double(timeanswer{2});
+        Y =  str2double(timeanswer{3});
+        H =  str2double(timeanswer{4});
+        MI = str2double(timeanswer{5});
+        S =  str2double(timeanswer{6});
+
+        startTime = datetime(Y,M,D,H,MI,S);
+        stopTime = startTime + hours(str2double(timeanswer{7}));
+        sampleTime = str2double(timeanswer{8});
+
+    elseif countyesnumt < countallnumt
+        promptMessaget = sprintf('INPUT ERROR\nAll inputs must only be numerical.');
+        buttont = questdlg(promptMessaget, 'INPUT ERROR','Ok','Ok');
+
+        if strcmp(buttont, 'Ok')
+            return;
+        end
+    end
+
+elseif strcmp(buttontime, 'Yesterday')
+    startTime = datetime('yesterday');
+    stopTime = startTime + hours(12);
+    sampleTime = 30;
+
+elseif strcmp(buttontime, 'Now')
+    startTime = datetime('now');
+    stopTime = startTime + hours(12);
+    sampleTime = 30;
+
+elseif strcmp(buttontime, 'Tomorrow')
+    startTime = datetime('tomorrow');
+    stopTime = startTime + hours(12);
+    sampleTime = 30;
+end
+
+if gronumanswer{2} >= 1
+
+    name= [];
+    lat = [];
+    lon = [];
+    gronum = str2double(gronumanswer{2});
+
+    for gro = 1:gronum
+
+        promptQuestions = {'Enter Location Name:','Enter Latitude Coordinates:','Enter Longitude Coordinates:'};
+        promptTitle = 'Groundstation Data Input';
+        promptSize = [1 65];
+        promptInput = {'GROUNDSTATION','26.64','-81.87'};
+        answer = inputdlg(promptQuestions,promptTitle,promptSize,promptInput);
+
+        locname = string(answer{1});
+        latval = answer{2};
+        longval = answer{3};
+
+        if str2double(latval) > 90 || str2double(latval) < -90 || str2double(longval) > 180 || str2double(longval) < -180
+            promptMessagel = sprintf('INPUT ERROR\nLatitude must be between -90 and 90 degrees and Longitude must be between -180 and 180 degrees.');
+            buttonl = questdlg(promptMessagel, 'INPUT ERROR','Ok','Ok');
+            if strcmp(buttonl, 'Ok')
+                return;
+            end
+        end
+
+        isnum1 = isstrprop(latval,'digit');
+        isnum2 = isstrprop(longval,'digit');
+
+        countallnum1 = numel(isnum1);
+        countallnum2 = numel(isnum2);
+        countyesnum1 = sum(isnum1);
+        countyesnum2 = sum(isnum2);
+        countdecimal1 = count(latval,'.');
+        countdecimal2 = count(longval,'.');
+        countnegative1 = count(latval,'-');
+        countnegative2 = count(longval,'-');
+
+        countdig1 = countyesnum1 + countdecimal1 + countnegative1;
+        countdig2 = countyesnum2 + countdecimal2 + countnegative2;
+
+        if countdig1 >= countallnum1 && countdig2 >= countallnum2
+
+            name = [name locname];
+            lat = [lat,str2double(latval)];
+            lon = [lon,str2double(longval)];
+
+        elseif countdig1 < countallnum1 || countdig2 < countallnum2
+            promptMessage = sprintf('INPUT ERROR\nLatitude and Longitude values must only be numerical.');
+            button = questdlg(promptMessage, 'INPUT ERROR','Ok','Ok');
+
+            if strcmp(button, 'Ok')
+                return;
+            end
+        end
+    end
+end
+
+name2= [];
+lat2 = [];
+lon2 = [];
+gronum2 = 1;
+
+for gro2 = 1:gronum2
+
+    promptQuestions2 = {'Enter Location Name:','Enter Latitude Coordinates:','Enter Longitude Coordinates:'};
+    promptTitle2 = 'Targets of Interest Data Input';
+    promptSize2 = [1 65];
+    promptInput2 = {'TARGET','36.1901','43.9930'};
+    answer2 = inputdlg(promptQuestions2,promptTitle2,promptSize2,promptInput2);
+
+    locname2 = string(answer2{1});
+    latval2 = answer2{2};
+    longval2 = answer2{3};
+
+    if str2double(latval2) > 90 || str2double(latval2) < -90 || str2double(longval2) > 180 || str2double(longval2) < -180
+        promptMessage2 = sprintf('INPUT ERROR\nLatitude must be between -90 and 90 degrees and Longitude must be between -180 and 180 degrees.');
+        button2 = questdlg(promptMessage2, 'INPUT ERROR','Ok','Ok');
+        if strcmp(button2, 'Ok')
+            return;
+        end
+    end
+
+    tisnum1 = isstrprop(latval2,'digit');
+    tisnum2 = isstrprop(longval2,'digit');
+
+    tcountallnum1 = numel(tisnum1);
+    tcountallnum2 = numel(tisnum2);
+    tcountyesnum1 = sum(tisnum1);
+    tcountyesnum2 = sum(tisnum2);
+    tcountdecimal1 = count(latval2,'.');
+    tcountdecimal2 = count(longval2,'.');
+    tcountnegative1 = count(latval2,'-');
+    tcountnegative2 = count(longval2,'-');
+
+    tcountdig1 = tcountyesnum1 + tcountdecimal1 + tcountnegative1;
+    tcountdig2 = tcountyesnum2 + tcountdecimal2 + tcountnegative2;
+
+    if tcountdig1 >= tcountallnum1 && tcountdig2 >= tcountallnum2
+
+        name2 = [name2 locname2];
+        lat2 = [lat2,str2double(latval2)];
+        lon2 = [lon2,str2double(longval2)];
+
+    elseif tcountdig1 < tcountallnum1 || tcountdig2 < tcountallnum2
+        promptMessage3 = sprintf('INPUT ERROR\nLatitude and Longitude values must only be numerical.');
+        button3 = questdlg(promptMessage3, 'INPUT ERROR','Ok','Ok');
+
+        if strcmp(button3, 'Ok')
+            return;
+        end
+    end
+end
+sc = satelliteScenario(startTime,stopTime,sampleTime);
+toi = groundStation(sc,"Name",name2,"Latitude",lat2,"Longitude",lon2);
+
+fig2 = uifigure;
+msgtle = 'Would you like to input a tle file or generate satellites based on targets?';
+titletle = 'SATELLITE DATA INPUT';
+buttontle = uiconfirm(fig2,msgtle,titletle, ...
+    'Options',{'Input TLE File','Generate Satellites based on Targets'}, ...
+    'DefaultOption',2);
+
+if strcmp(buttontle, 'Input TLE File')
+
+    promptQuestionstle = {'Enter TLE filename along with all layered folders by using the file address'};
+    promptTitletle = 'TLE File Location Input';
+    promptSizetle = [1 65];
+    promptInputtle = {'threeSatelliteConstellation.tle'};
+    file = inputdlg(promptQuestionstle,promptTitletle,promptSizetle,promptInputtle);
+
+    if contains(file{1},'\') && ~isfile(file{1})
+        errorMessage = sprintf('Error: The following folder does not exist:\n%s\nPlease specify a new file.', file{1});
+        uiwait(warndlg(errorMessage));
+        file{1} = uigetdir();
+        if file{1} == 0
+            return;
+        end
+    end
+
+    tlefile = file{1};
+    sat = satellite(sc,tlefile);
+    fid = fopen(tlefile, 'rt');
+    chunksize = 1e6;
+    numRows = 1;
+    while ~feof(fid)
+        ch = fread(fid, chunksize, '*uchar');
+        if isempty(ch)
+            break
+        end
+        numRows = numRows + sum(ch == newline);
+    end
+    fclose(fid);
+
+    numOrbitalElements = numRows/3;
+    camNum = numOrbitalElements;
+
+    names = sat.Name + " Camera";
+    cam = conicalSensor(sat,"Name",names,"MaxViewAngle",str2double(gronumanswer{3}));
+    ac = access(cam,toi);
+    ac(1)
+
+    for camloop = 1:camNum
+        ac.LineColor = 'red';
+        pointAt(sat,toi);
+    end
+
+    show(sat)
+    groundTrack(sat,"LeadTime",1200);
+    accessIntervals(ac)
+
+    for idx = 1:numel(ac)
+        [s,time] = accessStatus(ac(idx));
+
+        if idx == 1
+            systemWideAccessStatus = s;
+        else
+
+            systemWideAccessStatus = or(systemWideAccessStatus,s);
+        end
+    end
+    n = nnz(systemWideAccessStatus);
+    systemWideAccessDuration = n*sc.SampleTime;
+    scenarioDuration = seconds(sc.StopTime - sc.StartTime);
+    systemWideAccessPercentage = (systemWideAccessDuration/scenarioDuration)*100;
+
+    for idx = 1:numel(ac)
+        [s,time] = accessStatus(ac(idx));
+
+        if idx == 1
+            systemWideAccessStatus = s;
+        else
+            systemWideAccessStatus = or(systemWideAccessStatus,s);
+        end
+    end
+
+    n = nnz(systemWideAccessStatus);
+    plot(time,systemWideAccessStatus,"LineWidth",2);
+    grid on;
+    xlabel("Time");
+    ylabel("System-Wide Access Status");
+    play(sc)
+    disp('n:')
+    disp(n)
+    disp('System Wide Access Percentage:')
+    disp(systemWideAccessPercentage)
+
+
+elseif strcmp(buttontle, 'Generate Satellites based on Targets')
+    TheIncl = 0;
+    totalSatellites = str2double(gronumanswer{1});
+    geometryPlanes = str2double(gronumanswer{1});
+    scenario = sc;
+    phasing = 0.5;
+    radius = 6878100;
+    inclination = 0;
+    sat = walkerDelta(scenario,radius,inclination,totalSatellites,geometryPlanes,phasing);
+    names = sat.Name + " Camera";
+    cam = conicalSensor(sat,"Name",names,"MaxViewAngle",str2double(gronumanswer{3}));
+    ac = access(cam,toi);
+    ac(1)
+
+    accessIntervals(ac)
+
+    for idx = 1:numel(ac)
+        [s,~] = accessStatus(ac(idx));
+
+        if idx == 1
+            systemWideAccessStatus = s;
+        else
+            systemWideAccessStatus = or(systemWideAccessStatus,s);
+        end
+    end
+    n = nnz(systemWideAccessStatus);
+    systemWideAccessDuration = n*sc.SampleTime;
+    scenarioDuration = seconds(sc.StopTime - sc.StartTime);
+    systemWideAccessPercentage = (systemWideAccessDuration/scenarioDuration)*100;
+
+    for incl = 1:180
+
+        totalSatellites = str2double(gronumanswer{1});
+        geometryPlanes = str2double(gronumanswer{1});
+        scenario = sc;
+        phasing = 0.5;
+        radius = 6878100;
+        inclination = incl;
+
+        sat = walkerDelta(scenario,radius,inclination,totalSatellites,geometryPlanes,phasing);
+        camNum = str2double(gronumanswer{1});
+        names = sat.Name + " Camera";
+        cam = conicalSensor(sat,"Name",names,"MaxViewAngle",str2double(gronumanswer{3}));
+        ac = access(cam,toi);
+        ac(1)
+
+        for camloop = 1:camNum
+            ac.LineColor = 'red';
+            pointAt(sat,toi);
+        end
+        accessIntervals(ac)
+
+        for idx = 1:numel(ac)
+            [s,~] = accessStatus(ac(idx));
+
+            if idx == 1
+                systemWideAccessStatus = s;
+            else
+                systemWideAccessStatus = or(systemWideAccessStatus,s);
+            end
+        end
+        n = nnz(systemWideAccessStatus);
+        systemWideAccessDuration = n*sc.SampleTime;
+        scenarioDuration = seconds(sc.StopTime - sc.StartTime);
+        newsystemWideAccessPercentage = (systemWideAccessDuration/scenarioDuration)*100;
+
+        if systemWideAccessPercentage < newsystemWideAccessPercentage
+            systemWideAccessPercentage = newsystemWideAccessPercentage;
+            TheIncl = incl;
+        end
+    end
+
+    OPsc = satelliteScenario(startTime,stopTime,sampleTime);
+    toi = groundStation(OPsc,"Name",name2,"Latitude",lat2,"Longitude",lon2);
+    OPtotalSatellites = str2double(gronumanswer{1});
+    OPgeometryPlanes = str2double(gronumanswer{1});
+    OPscenario = OPsc;
+    OPphasing = 0.5;
+    OPradius = 6878100;
+    OPinclination = TheIncl;
+    thesat = walkerDelta(OPscenario,OPradius,OPinclination,OPtotalSatellites,OPgeometryPlanes,OPphasing);
+    camNum = str2double(gronumanswer{1});
+    names = thesat.Name + " Camera";
+    cam = conicalSensor(thesat,"Name",names,"MaxViewAngle",str2double(gronumanswer{3}));
+    ac = access(cam,toi);
+    ac(1)
+
+    for camloop = 1:camNum
+        ac.LineColor = 'red';
+        pointAt(thesat,toi);
+    end
+    disp('System Wide Access Percentage:')
+    disp(systemWideAccessPercentage)
+    disp('Best Inclination for Orbit:')
+    disp(TheIncl)
+    play(OPsc)
+    show(thesat)
+    groundTrack(thesat,"LeadTime",1200);
+end
+
+r0 = states(sat(1), startTime,              "CoordinateFrame","inertial");
+r1 = states(sat(1), startTime + seconds(1), "CoordinateFrame","inertial");
+v0 = (r1 - r0) / 1;
+
+[a_true,~,i_true,Om_true,~,~] = rv2coe(r0', v0', muEarth);
+xTrue3 = [a_true; i_true; Om_true];
+
+tRef = startTime;
+tVec = startTime : seconds(sampleTime) : stopTime;
+N    = numel(tVec);
+rTrue = zeros(N,3);
+for k = 1:N
+    rTrue(k,:) = propagateKepler([xTrue3; 0; 0; 0], tVec(k), tRef, muEarth);
+end
+rng(0,'twister');
+rMeas = rTrue + noiseStd_m * randn(size(rTrue));
+
+[x3_est, res3] = estimate3Elements(xTrue3, tVec, rMeas, tRef, muEarth);
+
+paramNames3 = {'a (m)','i (°)','Ω (°)'};
+paramErr3   = x3_est - xTrue3;
+fprintf('Parameter errors (Est – True):\n');
+for j = 1:3
+    fprintf('  %-8s : %+8.3e\n', paramNames3{j}, paramErr3(j));
+end
+figure;
+bar(paramErr3);
+set(gca,'XTick',1:3,'XTickLabel',paramNames3,'FontSize',12);
+ylabel('Error'); title('Estimation Errors for [a,i,Ω]'); grid on;
+
+rRes3  = reshape(res3,3,[])';
+rNorm3 = sqrt(sum(rRes3.^2,2));
+figure;
+plot(tVec, rNorm3, 'LineWidth',1.5);
+grid on;
+xlabel('Time'); ylabel('Position residual (m)');
+title('Position Residual Norm vs Time');
+fprintf('\nOverall RMS residual: %.2f m\n', rms(rNorm3));
+
+figure;
+plot3(rTrue(:,1), rTrue(:,2), rTrue(:,3), 'b-', 'LineWidth', 1.5);
+hold on;
+scatter3( ...
+    rMeas(:,1), rMeas(:,2), rMeas(:,3), ...
+    5, ...
+    'Marker', '.', ...
+    'MarkerEdgeColor', 'r', ...
+    'MarkerEdgeAlpha', 0.3);
+
+hold off;
+grid on;
+axis equal;
+xlabel('X [m]'); ylabel('Y [m]'); zlabel('Z [m]');
+title('ECI Trajectory True vs Measured');
+legend('True','Measured','Location','best');
+
+figure;
+subplot(3,1,1)
+plot(tVec, rRes3(:,1), 'LineWidth',1.2)
+ylabel('X res [m]'); grid on
+subplot(3,1,2)
+plot(tVec, rRes3(:,2), 'LineWidth',1.2)
+ylabel('Y res [m]'); grid on
+subplot(3,1,3)
+plot(tVec, rRes3(:,3), 'LineWidth',1.2)
+ylabel('Z res [m]'); xlabel('Time'); grid on
+sgtitle('Residuals in Each ECI Component')
+
+figure;
+histogram(rNorm3, ceil(sqrt(N)))
+xlabel('Residual norm [m]'); ylabel('Count')
+title('Distribution of Position Residuals')
+
+logFile = 'orbit_determination_log.txt';
+fid = fopen(logFile, 'w');
+if fid < 0
+    error('Could not open log file %s for writing.', logFile);
+end
+
+fprintf(fid, 'Run on %s\n\n', datestr(now,'yyyy-mm-dd HH:MM:SS'));
+
+fprintf(fid, 'True circular elements (e=0, ω=0, M₀=0):\n');
+fprintf(fid, '  a      = %12.3f m\n', a_true);
+fprintf(fid, '  e      = %12.6f (fixed)\n', 0);
+fprintf(fid, '  i      = %12.6f deg\n', i_true);
+fprintf(fid, '  Ω      = %12.6f deg\n\n', Om_true);
+
+fprintf(fid, 'Estimated parameters [a, i, Ω]:\n');
+fprintf(fid, '  a_est  = %12.3f m\n', x3_est(1));
+fprintf(fid, '  i_est  = %12.6f deg\n', x3_est(2));
+fprintf(fid, '  Ω_est  = %12.6f deg\n\n', x3_est(3));
+
+fprintf(fid, 'Parameter errors (Est – True):\n');
+fprintf(fid, '  Δa     = %+12.3e m\n', paramErr3(1));
+fprintf(fid, '  Δi     = %+12.6e deg\n', paramErr3(2));
+fprintf(fid, '  ΔΩ     = %+12.6e deg\n\n', paramErr3(3));
+
+rRes3  = reshape(res3,3,[])';
+rNorm3 = sqrt(sum(rRes3.^2,2));
+fprintf(fid, 'Residual statistics [m]:\n');
+fprintf(fid, '  samples = %d\n', numel(rNorm3));
+fprintf(fid, '  mean    = %8.3f\n', mean(rNorm3));
+fprintf(fid, '  std     = %8.3f\n', std(rNorm3));
+fprintf(fid, '  min     = %8.3f\n', min(rNorm3));
+fprintf(fid, '  max     = %8.3f\n', max(rNorm3));
+fprintf(fid, '  RMS     = %8.3f\n\n', rms(rNorm3));
+
+fprintf(fid, 'System-wide Access Percentage: %.2f %%\n\n', systemWideAccessPercentage);
+
+SW = systemWideAccessStatus(:);
+dt = sampleTime;
+T_access = nnz(SW) * dt;
+T_scen   = seconds(sc.StopTime - sc.StartTime);
+
+dSW    = [0; diff(double(SW))];
+starts = find(dSW == 1);
+ends   = find(dSW == -1) - 1;
+if SW(end) == 1
+    ends(end+1) = numel(SW);
+end
+nI = min(numel(starts), numel(ends));
+starts = starts(1:nI);
+ends   = ends(1:nI);
+
+if nI > 0
+    intervalLengths = (ends - starts + 1) * dt;  % [s]
+    t_first = tVec(starts(1));
+    t_last  = tVec(ends(end));
+else
+    intervalLengths = [];
+    t_first = NaT;
+    t_last  = NaT;
+end
+
+numIntervals = nI;
+
+fprintf(fid, 'Additional access metrics:\n');
+fprintf(fid, '  Total access duration : %.1f s\n', T_access);
+fprintf(fid, '  Scenario duration     : %.1f s\n', T_scen);
+fprintf(fid, '  Number of intervals   : %d\n', numIntervals);
+if nI>0
+    fprintf(fid, '  Avg interval length   : %.1f s\n', mean(intervalLengths));
+    fprintf(fid, '  Longest interval      : %.1f s\n', max(intervalLengths));
+    fprintf(fid, '  Shortest interval     : %.1f s\n', min(intervalLengths));
+    fprintf(fid, '  First access at       : %s\n', char(t_first));
+    fprintf(fid, '  Last access at        : %s\n\n', char(t_last));
+else
+    fprintf(fid, '  No access intervals detected.\n\n');
+end
+
+nbins = min(50, ceil(sqrt(numel(rNorm3))));
+[counts, edges] = histcounts(rNorm3, nbins);
+fprintf(fid, 'Residual histogram (%d bins):\n', nbins);
+for k = 1:nbins
+    fprintf(fid, '  [%6.1f–%6.1f): %6d\n', edges(k), edges(k+1), counts(k));
+end
+
+fprintf(fid, '\n%s\n\n', repmat('-',1,60));
+fclose(fid);
+
+    function [x3,resVec] = estimate3Elements(x0, tVec, rMeas, tRef, mu)
+        maxIter = 12;
+        tol     = 1e-6;
+        delta3  = [100; 1e-3; 1e-3];
+        lambda  = 1e-6;
+
+        x = x0(:);
+        N = numel(tVec);
+
+        for iter = 1:maxIter
+            rPred = zeros(N,3);
+            for k = 1:N
+                a  = x(1);
+                i  = x(2);
+                Om = x(3);
+                rPred(k,:) = propagateKepler([a,0,i,Om,0,0], tVec(k), tRef, mu);
+            end
+
+            y = reshape(rMeas - rPred, [], 1);
+            H3 = zeros(3*N,3);
+            for j = 1:3
+                xp = x; xp(j) = xp(j) + delta3(j);
+                rP = zeros(N,3);
+                for k = 1:N
+                    rP(k,:) = propagateKepler([xp(1),0,xp(2),xp(3),0,0], tVec(k), tRef, mu);
+                end
+                H3(:,j) = reshape(rP - rPred, [], 1) / delta3(j);
+            end
+
+            A = H3'*H3 + lambda * eye(3);
+            b = H3'*y;
+            dx = A \ b;
+            x  = x + dx;
+
+            if norm(dx) < tol
+                break;
+            end
+        end
+
+        x3 = x;
+        rFinal = zeros(N,3);
+        for k = 1:N
+            rFinal(k,:) = propagateKepler([x3(1),0,x3(2),x3(3),0,0], tVec(k), tRef, mu);
+        end
+        resVec = reshape(rMeas - rFinal, [], 1);
+    end
+
+    function [a,e,i_deg,RAAN_deg,omega_deg,M_deg] = rv2coe(r, v, mu)
+        h     = cross(r,v);       hN = norm(h);
+        nvec  = cross([0;0;1], h); nN = norm(nvec);
+        evec  = (1/mu)*((norm(v)^2 - mu/norm(r))*r - dot(r,v)*v);
+        e     = norm(evec);
+        i     = acos(h(3)/hN);
+        if nN>0
+            RAAN = acos(nvec(1)/nN);
+            if nvec(2)<0, RAAN = 2*pi - RAAN; end
+        else
+            RAAN = 0;
+        end
+        if e>1e-8 && nN>0
+            omega = acos(dot(nvec,evec)/(nN*e));
+            if evec(3)<0, omega = 2*pi - omega; end
+        else
+            omega = 0;
+        end
+        nu = acos(dot(evec,r)/(e*norm(r)));
+        if dot(r,v)<0, nu = 2*pi - nu; end
+        a = 1/(2/norm(r) - norm(v)^2/mu);
+        E = 2*atan( sqrt((1-e)/(1+e)) * tan(nu/2) );
+        M = mod(E - e*sin(E), 2*pi);
+        i_deg     = rad2deg(i);
+        RAAN_deg  = rad2deg(RAAN);
+        omega_deg = rad2deg(omega);
+        M_deg     = rad2deg(M);
+    end
+
+    function rECI = propagateKepler(elem, t, tRef, mu)
+        a    = elem(1);
+        inc  = deg2rad(elem(3));
+        RAAN = deg2rad(elem(4));
+        w    = deg2rad(elem(5));
+        M0   = deg2rad(elem(6));
+        dt   = seconds(t - tRef);
+        n    = sqrt(mu / a^3);
+        M    = M0 + n * dt;
+        nu   = M;
+        rPQW = a * [cos(nu); sin(nu); 0];
+        RzO  = [cos(RAAN), -sin(RAAN), 0; sin(RAAN), cos(RAAN), 0; 0,0,1];
+        RxI  = [1,0,0; 0,cos(inc),-sin(inc); 0,sin(inc),cos(inc)];
+        Rzw  = [cos(w), -sin(w), 0; sin(w), cos(w), 0; 0,0,1];
+        rECI = (RzO * RxI * Rzw * rPQW)';
+    end
+end
